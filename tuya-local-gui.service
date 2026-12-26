@@ -1,0 +1,16 @@
+[Unit]
+Description=Tuya Local IR Otomasyon ve Zamanlama Merkezi
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=CURRENT_USER
+WorkingDirectory=CURRENT_DIR
+ExecStart=CURRENT_DIR/venv/bin/python3 CURRENT_DIR/app.py
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+{
+  "key": "fabrika_bakim_2026_2027",
+  "name": "Fabrika & Tesis Yıllık Bakım Takvimi",
+  "description": "Yıllık periyodik bakım, filtre revizyonu ve toplu izin dönemleri",
+  "ranges": [
+    {
+      "name": "Yıl Sonu Envanter & Genel Tesis Bakımı",
+      "start": "2026-12-28",
+      "end": "2027-01-03"
+    },
+    {
+      "name": "Bahar Havalandırma ve İklimlendirme Revizyonu",
+      "start": "2027-04-05",
+      "end": "2027-04-09"
+    },
+    {
+      "name": "Yaz Toplu İzin & Tesis Kapanışı",
+      "start": "2027-08-02",
+      "end": "2027-08-15"
+    }
+  ]
+}

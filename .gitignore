@@ -1,0 +1,14 @@
+# Python ve sanal ortam
+venv/
+__pycache__/
+*.py[cod]
+
+# Çevrimdışı wheel paketleri (isteğe bağlı olarak Releases üzerinden dağıtılabilir)
+wheels/
+wheel/
+
+# Kişisel cihaz anahtarları, zamanlamalar, tatiller ve loglar
+data/devices.json
+data/schedules.json
+data/logs.json
+data/holidays.json

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tuya Local IR - Otomasyon & Zamanlama Merkezi</title>
+  <!-- Yerel ve Tamamen Offline Stil Dosyası -->
+  <link rel="stylesheet" href="/static/css/style.css?v=2.4">
+</head>
+<body>
+
+  <!-- Header & Status Bar -->
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <!-- Remote / Signal SVG Icon -->
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+        </div>
+        <div class="brand-text">
+          <h1>Tuya Local IR</h1>
+          <p>Çevrimdışı Otomasyon & Zamanlama</p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <!-- Sunucu Saati -->
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          <span id="server-time">--:--:--</span>
+        </div>
+
+        <!-- Tatil Filtresi Durumu (Tıklanabilir Hızlı Toggle) -->
+        <div id="holiday-status-pill" class="status-badge holiday-pill" onclick="switchTab('tab-holidays')">
+          Tatil Filtresi: Kontrol ediliyor...
+        </div>
+
+        <!-- Cihaz & Kural Sayısı -->
+        <div class="status-badge" style="color: var(--text-muted);">
+          Cihaz: <strong id="stat-device-count" style="color: #fff; margin-left: 2px;">0</strong> |
+          Zamanlayıcı: <strong id="stat-sched-count" style="color: #60a5fa; margin-left: 2px;">0</strong>
+        </div>
+
+        <!-- Lubuntu Terminal & Güç Yönetimi Butonu -->
+        <button id="btn-terminal-trigger" class="status-badge terminal-trigger-badge" onclick="openTerminalModal()" title="Lubuntu Sunucu Yönetimi & Web Terminal">
+          <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.58-2.59L7.5 9l4 4-4 4z"/></svg>
+          <span style="font-family: monospace; font-weight: 700;">>_ Terminal</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-dashboard" title="Kontrol Paneli">
+      <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      <span class="tab-label">Kontrol Paneli</span>
+      <span class="tab-label-mobile">Panel</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-devices" title="Cihaz & Komutlar (IR Öğren)">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z M17 19H7c-.55 0-1 .45-1 1s.45 1 1 1h10c.55 0 1-.45 1-1s-.45-1-1-1z"/></svg>
+      <span class="tab-label">Cihaz & Komutlar (IR Öğren)</span>
+      <span class="tab-label-mobile">Cihazlar</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-schedules" title="Zamanlama Kuralları">
+      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+      <span class="tab-label">Zamanlama Kuralları</span>
+      <span class="tab-label-mobile">Zamanlayıcı</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-holidays" title="Takvim & İstisnalar">
+      <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/></svg>
+      <span class="tab-label">Takvim & İstisnalar</span>
+      <span class="tab-label-mobile">Takvim</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-logs" title="İşlem Günlükleri">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+      <span class="tab-label">İşlem Günlükleri</span>
+      <span class="tab-label-mobile">Loglar</span>
+    </button>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main>
+
+    <!-- 1. KONTROL PANELİ (DASHBOARD) -->
+    <div id="tab-dashboard" class="tab-content active">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: var(--primary);"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A7.92 7.92 0 0 1 20 12c0 4.41-3.59 8-8 8s-8-3.59-8-8c0-2.45 1.1-4.64 2.85-6.13L5.43 4.45A9.94 9.94 0 0 0 2 12c0 5.52 4.48 10 10 10s10-4.48 10-10c0-2.98-1.3-5.65-3.35-7.48l-.82.65z"/></svg>
+          Kayıtlı IR Cihazları
+        </h2>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-sm" onclick="scanNetworkDevices(this)" title="Yerel ağda UDP, 6668 portu ve MAC eşleştirmesiyle güncel IP'leri bul">Ağda Tara & IP Güncelle</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadDevices()">Yenile</button>
+        </div>
+      </div>
+
+      <div id="dashboard-devices-grid" class="cards-grid">
+        <!-- Cihaz kartları dinamik JS ile yüklenecek -->
+      </div>
+    </div>
+
+    <!-- 2. CİHAZ & KOMUT YÖNETİMİ (IR ÖĞRENME) -->
+    <div id="tab-devices" class="tab-content">
+      <div class="cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+        
+        <!-- Sol Sütun: Yeni Komut Tanımlama & IR Sinyali Yakalama -->
+        <div class="card">
+          <h3 class="section-title" style="font-size: 1.1rem; color: #fff;">
+            Özel Komut Ekle & IR Sinyali Yakala
+          </h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
+            Fiziksel kumandanızı Tuya S16 cihazına doğru tutup "IR Sinyali Yakala" butonuna basarak kodu otomatik okutabilirsiniz.
+          </p>
+
+          <form id="form-add-command">
+            <div class="form-group">
+              <label>Hedef Cihaz *</label>
+              <select id="cmd-device-select" required>
+                <option value="">Cihazlar yükleniyor...</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Komut Etiketi (Görünen İsim) *</label>
+                <input type="text" id="cmd-label" placeholder="Örn: 24 Derece / Turbo" required>
+              </div>
+              <div class="form-group">
+                <label>Komut Kodu (ID) *</label>
+                <input type="text" id="cmd-key" placeholder="Örn: temp_24 / turbo_mode" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Base64 IR Kodu *</label>
+              <div class="ir-learn-group">
+                <input type="text" id="cmd-code" placeholder="Öğrenme moduyla yakalayın veya yapıştırın" required style="font-family: monospace; font-size: 0.85rem;">
+                <button type="button" class="btn btn-success" style="white-space: nowrap; flex-shrink: 0;" onclick="startIrLearnFlow()">
+                  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                  IR Sinyali Yakala (25 sn)
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%; margin-top: 6px;">Komutu Kaydet</button>
+          </form>
+        </div>
+
+        <!-- Sağ Sütun: Yeni Tuya Cihazı Tanımlama -->
+        <div class="card">
+          <h3 class="section-title" style="font-size: 1.1rem; color: #fff;">Yeni Tuya IR Cihazı Ekle</h3>
+          <form id="form-add-device">
+            <div class="form-group">
+              <label>Cihaz Adı *</label>
+              <input type="text" id="dev-name" placeholder="Örn: Yatak Odası Kliması" required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Cihaz ID (Device ID) *</label>
+                <input type="text" id="dev-id" placeholder="Tuya Device ID" required>
+              </div>
+              <div class="form-group">
+                <label>Local Key *</label>
+                <input type="text" id="dev-key" placeholder="16 haneli anahtar" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Yerel IP Adresi *</label>
+                <input type="text" id="dev-ip" placeholder="192.168.1.X" required>
+              </div>
+              <div class="form-group">
+                <label>Model / Tip</label>
+                <input type="text" id="dev-model" placeholder="S16 (v3.5, control_type=1)" value="S16">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 6px;">Cihazı Kaydet</button>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- Kayıtlı Cihazlar ve Komut Kütüphaneleri -->
+      <div style="margin-top: 24px;">
+        <div class="section-header" style="margin-bottom: 12px;">
+          <h3 class="section-title">Tanımlı Cihazlar & Komut Kütüphaneleri</h3>
+          <button class="btn btn-sm" onclick="scanNetworkDevices(this)" title="Yerel ağda güncel IP'leri tara">Ağda Tara & IP Güncelle</button>
+        </div>
+        <div id="device-management-list">
+          <!-- Dinamik doldurulur -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ZAMANLAMA KURALLARI (SCHEDULES) -->
+    <div id="tab-schedules" class="tab-content">
+      <div class="card" style="margin-bottom: 20px;">
+        <h3 class="section-title" style="font-size: 1.1rem; margin-bottom: 12px;">Yeni Zamanlama Kuralı Oluştur</h3>
+        <form id="form-add-schedule">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Kural Adı *</label>
+              <input type="text" id="sched-name" placeholder="Örn: Hafta İçi Sabah Klimayı Aç" required>
+            </div>
+            <div class="form-group">
+              <label>Hedef Cihaz *</label>
+              <select id="sched-device-select" required onchange="updateScheduleCommandOptions()">
+                <option value="">Cihaz seçin...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Gönderilecek Komut *</label>
+              <select id="sched-command-select" required>
+                <option value="">Önce cihaz seçiniz</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Tetikleme Saati (HH:MM) *</label>
+              <input type="time" id="sched-time" required value="08:00">
+            </div>
+          </div>
+
+          <!-- Haftanın Günleri -->
+          <div class="form-group">
+            <label>Tekrarlanacak Günler *</label>
+            <div class="days-selector">
+              <div class="day-chip selected" data-day="mon">Pzt</div>
+              <div class="day-chip selected" data-day="tue">Sal</div>
+              <div class="day-chip selected" data-day="wed">Çar</div>
+              <div class="day-chip selected" data-day="thu">Per</div>
+              <div class="day-chip selected" data-day="fri">Cum</div>
+              <div class="day-chip" data-day="sat">Cmt</div>
+              <div class="day-chip" data-day="sun">Paz</div>
+            </div>
+          </div>
+
+          <!-- Tatil Filtresi Kontrolü -->
+          <div style="display: flex; align-items: center; gap: 10px; margin: 12px 0;">
+            <input type="checkbox" id="sched-check-holidays" checked style="width: 20px; height: 20px; cursor: pointer;">
+            <label for="sched-check-holidays" style="cursor: pointer; font-size: 0.95rem; color: #fff;">
+              Tatil ve istisna günlerinde tetiklemeyi atla (Önerilen)
+            </label>
+          </div>
+
+          <button type="submit" class="btn" style="width: 100%;">Zamanlayıcı Kuralını Kaydet</button>
+        </form>
+      </div>
+
+      <!-- Kayıtlı Kurallar Listesi -->
+      <div class="section-header">
+        <h3 class="section-title">Kayıtlı Otomasyon Kuralları</h3>
+        <button class="btn btn-secondary btn-sm" onclick="loadSchedules()">Yenile</button>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Kural Adı</th>
+              <th>Saat & Günler</th>
+              <th>Cihaz & Komut</th>
+              <th>Tatil Koruması</th>
+              <th>Durum</th>
+              <th style="text-align: right;">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="schedules-tbody">
+            <!-- Dinamik doldurulur -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. TAKVİM & İSTİSNA YÖNETİMİ (HOLIDAYS) -->
+    <div id="tab-holidays" class="tab-content">
+      <div class="cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+        
+        <!-- Genel Filtre ve Hazır Şablonlar -->
+        <div class="card">
+          <!-- Genel Tatil Filtresi Anahtarı -->
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+            <div>
+              <h3 style="font-size: 1.05rem; color: #fff;">Genel Tatil Filtresi</h3>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Aktif olduğunda zamanlayıcılar tatil günlerinde çalışmaz.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="holiday-global-toggle" checked onchange="toggleGlobalHolidays(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- Hafta Sonu Tatili (Cumartesi / Pazar) Anahtarı -->
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding: 12px 0;">
+            <div>
+              <h3 style="font-size: 1.05rem; color: #fff;">Hafta Sonu Tatili (Cmt - Paz)</h3>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Cumartesi ve Pazar günlerini otomatik tatil kabul eder.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="holiday-weekends-toggle" checked onchange="toggleWeekendHolidays(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- Hazır Şablonlar Butonları -->
+          <div>
+            <h4 style="font-size: 0.95rem; color: #fff; margin: 12px 0 8px;">Hazır Şablonlar (Tek Tıkla Uygula / Kaldır):</h4>
+            <div id="presets-container" style="display: flex; flex-direction: column; gap: 8px;">
+              <!-- Dinamik şablon butonları JS ile yüklenecek -->
+            </div>
+          </div>
+
+          <!-- Tarih Sorgulama Aracı -->
+          <div style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+            <label style="margin-bottom: 6px; display: block; font-weight: 600;">Tarih Kontrol Aracı (Test Et)</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="date" id="check-holiday-date">
+              <button class="btn btn-secondary" onclick="checkDateHoliday()">Sorgula</button>
+            </div>
+            <div id="check-holiday-result" style="margin-top: 10px;"></div>
+          </div>
+        </div>
+
+        <!-- Yeni Hazır Şablon Yükleme (JSON İçe Aktar) -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+            <h3 class="section-title" style="font-size: 1.05rem; color: #fff;">
+              Yeni Şablon Yükle (JSON)
+            </h3>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadSampleTemplateIntoInput()" title="Örnek hazır şablonu alana doldurur">
+              Örnek Şablonu Doldur
+            </button>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin: 6px 0 10px;">
+            Kendi hazırladığınız veya dışarıdan aldığınız tatil takvimini JSON formatında sisteme yükleyin; otomatik olarak yukarıdaki tek tıkla uygulanabilir şablonlar arasına eklenir.
+          </p>
+
+          <form id="form-import-preset">
+            <div class="form-group" style="margin-bottom: 8px;">
+              <textarea id="import-preset-json" rows="7" placeholder='{\n  "key": "özel_takvim_anahtari",\n  "name": "Şablon Başlığı",\n  "description": "Açıklama",\n  "ranges": [\n    {"name": "Tatil 1", "start": "2026-12-01", "end": "2026-12-05"}\n  ]\n}' required style="font-family: monospace; font-size: 0.8rem; line-height: 1.4; resize: vertical;"></textarea>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="submit" class="btn btn-success" style="flex: 1;">
+                Şablonu Doğrula & Sisteme Kaydet
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Özel Tatil Ekleme Formu -->
+        <div class="card">
+          <h3 class="section-title" style="font-size: 1.1rem; color: #fff;">Özel Tatil / İstisna Günü Ekle</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+            Kurumunuza özel izin, tadilat veya tatil tarihlerini ekleyin.
+          </p>
+
+          <form id="form-add-holiday">
+            <div class="form-group">
+              <label>Tatil / İstisna Adı *</label>
+              <input type="text" id="holiday-name" placeholder="Örn: Sistem Bakımı / Yıllık İzin" required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Başlangıç Tarihi *</label>
+                <input type="date" id="holiday-start" required onchange="onHolidayStartChanged()">
+              </div>
+              <div class="form-group">
+                <label>Bitiş Tarihi *</label>
+                <input type="date" id="holiday-end" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%; margin-top: 6px;">Özel Tatili Ekle</button>
+          </form>
+
+          <div style="margin-top: 16px;">
+            <h4 style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 8px;">Kayıtlı Özel Tatiller:</h4>
+            <div id="custom-holidays-list" style="max-height: 180px; overflow-y: auto;">
+              <!-- Dinamik doldurulur -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 3 KUTUNUN ALTINDA GENİŞ YATAY TABLO: TÜM TATİL VE İSTİSNA GÜNLERİ ÖZETİ -->
+      <div style="margin-top: 24px;">
+        <div class="section-header">
+          <h3 class="section-title">
+            <svg viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: var(--primary);"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/></svg>
+            Tüm Aktif Tatil ve İstisna Günleri Özeti
+          </h3>
+          <button class="btn btn-secondary btn-sm" onclick="loadHolidays()">Tabloyu Yenile</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Tatil / Dönem Adı</th>
+                <th>Kategori / Kaynak</th>
+                <th>Tarih Aralığı</th>
+                <th>Süre</th>
+                <th>Durum</th>
+                <th style="text-align: right;">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="all-holidays-summary-tbody">
+              <!-- Dinamik JS ile doldurulacak -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. CANLI İŞLEM GÜNLÜKLERİ (LOGS) -->
+    <div id="tab-logs" class="tab-content">
+      <div class="section-header">
+        <h3 class="section-title">Canlı İşlem ve Tetikleme Geçmişi</h3>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary btn-sm" onclick="loadLogs()">Yenile</button>
+          <button class="btn btn-danger btn-sm" onclick="clearAllLogs()">Logları Temizle</button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Zaman Damgası</th>
+              <th>Durum</th>
+              <th>Cihaz</th>
+              <th>Komut</th>
+              <th>Detay / Mesaj</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody">
+            <!-- Dinamik doldurulur -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 12 Saniye IR Öğrenme Modalı -->
+  <div id="learn-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="font-size: 1.25rem; font-weight: 700; color: #fff;">IR Sinyali Bekleniyor</h3>
+      <p id="learn-modal-status" style="font-size: 0.9rem; color: var(--text-muted); margin-top: 6px;">
+        Fiziksel kumandanızı Tuya S16 cihazına doğru tutup ilgili tuşa basınız...
+      </p>
+
+      <div class="countdown-circle pulse">
+        <span id="learn-countdown">12</span>
+      </div>
+
+      <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 16px;">
+        Sinyal yakalandığında pencere otomatik kapanacak ve kod forma yazılacaktır.
+      </p>
+
+      <button class="btn btn-danger" style="width: 100%;" onclick="cancelIrLearn()">İptal Et</button>
+    </div>
+  </div>
+
+  <!-- Özel Tatil Düzenleme Modalı -->
+  <div id="edit-holiday-modal" class="modal-overlay">
+    <div class="modal-box" style="text-align: left;">
+      <h3 style="font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 12px;">Özel Tatili Düzenle</h3>
+      <form id="form-edit-holiday">
+        <input type="hidden" id="edit-holiday-id">
+        <div class="form-group">
+          <label>Tatil / İstisna Adı *</label>
+          <input type="text" id="edit-holiday-name" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Başlangıç Tarihi *</label>
+            <input type="date" id="edit-holiday-start" required onchange="onEditHolidayStartChanged()">
+          </div>
+          <div class="form-group">
+            <label>Bitiş Tarihi *</label>
+            <input type="date" id="edit-holiday-end" required>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 14px;">
+          <button type="submit" class="btn btn-success" style="flex: 1;">Değişiklikleri Kaydet</button>
+          <button type="button" class="btn btn-secondary" onclick="closeEditHolidayModal()">İptal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lubuntu Sunucu & Web Terminal Modalı -->
+  <div id="terminal-modal" class="modal-overlay">
+    <div class="modal-box terminal-modal-box">
+      <!-- Modal Başlık Çubuğu -->
+      <div class="terminal-header">
+        <div class="terminal-title">
+          <span class="terminal-dots">
+            <span class="dot red" onclick="closeTerminalModal()" title="Kapat"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </span>
+          <span id="terminal-host-title">nahita@lubuntu: ~/tuya-local-gui</span>
+        </div>
+        <button class="terminal-close-btn" onclick="closeTerminalModal()" title="Kapat">✕</button>
+      </div>
+
+      <!-- Sunucu Güç Kontrolleri Barı -->
+      <div class="terminal-power-bar">
+        <div class="power-bar-label">
+          <span>Lubuntu Sunucu Güç Kontrolü:</span>
+        </div>
+        <div class="power-bar-actions">
+          <button type="button" class="btn btn-warning btn-sm" onclick="confirmPowerAction('reboot')" title="Lubuntu sunucusunu yeniden başlatır">
+            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            Yeniden Başlat
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="confirmPowerAction('shutdown')" title="Lubuntu sunucusunu kapatır">
+            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A7.92 7.92 0 0 1 20 12c0 4.41-3.59 8-8 8s-8-3.59-8-8c0-2.45 1.1-4.64 2.85-6.13L5.43 4.45A9.94 9.94 0 0 0 2 12c0 5.52 4.48 10 10 10s10-4.48 10-10c0-2.98-1.3-5.65-3.35-7.48l-.82.65z"/></svg>
+            Sunucuyu Kapat
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="confirmPowerAction('restart_service')" title="Tuya Local GUI Python servisini yeniden başlatır">
+            ⚡ Servisi Yenile
+          </button>
+        </div>
+      </div>
+
+      <!-- Hızlı Teşhis Kısayolları -->
+      <div class="terminal-quick-actions">
+        <span class="quick-cmd-title">Hızlı Komutlar:</span>
+        <button type="button" class="quick-cmd-chip" onclick="runQuickCmd('uptime')">⏱️ uptime</button>
+        <button type="button" class="quick-cmd-chip" onclick="runQuickCmd('free -h')">🧠 Bellek (RAM)</button>
+        <button type="button" class="quick-cmd-chip" onclick="runQuickCmd('df -h')">💾 Disk Durumu</button>
+        <button type="button" class="quick-cmd-chip" onclick="runQuickCmd('ip a')">🌐 Ağ & IP</button>
+        <button type="button" class="quick-cmd-chip" onclick="runQuickCmd('ps aux --sort=-%mem | head -n 10')">📊 RAM Süreçleri</button>
+        <button type="button" class="quick-cmd-chip" onclick="runQuickCmd('ping -c 2 8.8.8.8')">📶 İnternet Testi</button>
+        <button type="button" class="quick-cmd-chip quick-cmd-clear" onclick="clearTerminalOutput()">🧹 Temizle</button>
+      </div>
+
+      <!-- Konsol Çıktı Ekranı -->
+      <div id="terminal-screen" class="terminal-screen">
+        <div class="terminal-welcome">
+          <p style="color: #10b981; font-weight: 600;">Lubuntu Sunucu Web Terminaline Hoş Geldiniz.</p>
+          <p style="color: var(--text-muted); font-size: 0.75rem;">Sistem durumunu kontrol etmek için komut yazabilir veya yukarıdaki hızlı kısayolları kullanabilirsiniz.</p>
+          <div class="terminal-divider"></div>
+        </div>
+        <div id="terminal-history"></div>
+      </div>
+
+      <!-- Komut Giriş Satırı -->
+      <form id="terminal-form" class="terminal-form" onsubmit="handleTerminalSubmit(event)">
+        <span class="terminal-prompt" id="terminal-prompt-label">nahita@lubuntu:~$</span>
+        <input type="text" id="terminal-input" class="terminal-input" placeholder="Komut yazın (örn: uname -a, sudo reboot)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button type="submit" id="terminal-run-btn" class="btn btn-primary btn-sm">Çalıştır</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Güç İşlemi Güvenlik Onay Modalı -->
+  <div id="power-confirm-modal" class="modal-overlay" style="z-index: 2500;">
+    <div class="modal-box" style="max-width: 420px; text-align: center;">
+      <div style="font-size: 2.2rem; margin-bottom: 8px;" id="power-confirm-icon">⚠️</div>
+      <h3 style="font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 8px;" id="power-confirm-title">Emin misiniz?</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px; line-height: 1.5;" id="power-confirm-desc">
+        Bu işlem Lubuntu sunucusunu etkileyecektir.
+      </p>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="power-confirm-btn" class="btn btn-danger" style="flex: 1;" onclick="executeConfirmedPowerAction()">Evet, Uygula</button>
+        <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closePowerConfirmModal()">Vazgeç</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirim Konteyneri -->
+  <div id="toast-container"></div>
+
+  <!-- Dinamik Script (Cache-busting ile) -->
+  <script src="/static/js/app.js?v=2.4"></script>
+</body>
+</html>
