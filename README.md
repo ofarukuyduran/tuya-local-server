@@ -19,7 +19,7 @@ Tuya Smart IR (S16 v3.5, `control_type=1` ve benzeri) cihazlarını **bulut ve i
 
 ### 1. Depoyu Klonlayın
 ```bash
-git clone https://github.com/<KULLANICI_ADINIZ>/tuya-local-server.git
+git clone https://github.com/ofarukuyduran/tuya-local-server.git
 cd tuya-local-server
 ```
 
