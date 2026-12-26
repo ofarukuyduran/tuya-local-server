@@ -1,41 +1,45 @@
+<p align="center">
+  <b>🇬🇧 English</b> | <a href="README.tr.md">🇹🇷 Türkçe</a>
+</p>
+
 # Tuya Local Server
 
-Tuya Smart IR (S16 v3.5, `control_type=1` ve benzeri) cihazlarını **bulut ve internet bağlantısı olmadan** yalnızca yerel ağ üzerinden yönetmek, IR sinyali öğrenmek, zamanlamak ve izlemek için geliştirilmiş Flask tabanlı yerel otomasyon sunucusu.
+A Flask-based local automation server for managing Tuya Smart IR devices (S16 v3.5, `control_type=1`, and compatible models) **completely offline without cloud or internet connectivity**—supporting IR signal learning, scheduling, and live monitoring over your local network.
 
 ---
 
-## Öne Çıkan Özellikler
+## Key Features
 
-- **Tamamen Yerel Kontrol (Offline-First):** Harici CDN veya Tuya Cloud bağımlılığı olmadan yerel ağda çalışır.
-- **Evrensel IR Öğrenme ve Gönderme:** Klima, TV vb. kumandaların Base64 IR kodlarını kalıcı soket (`select.select`) üzerinden öğrenir ve gönderir.
-- **Canlı Çevrimiçi/Çevrimdışı Denetimi:** Cihazların `6668` portu üzerinden erişilebilirliğini kontrol eder; çevrimdışı cihazlarda komut butonlarını devre dışı bırakır ve hata logu yazar.
-- **Otomatik IP & MAC Eşleştirme:** Yerel ağda UDP taraması, `6668` port taraması ve ARP tablosu (`/proc/net/arp`) üzerinden IP'si değişen cihazları otomatik günceller.
-- **Zamanlama ve Tatil/İstisna Takvimi:** Haftalık zamanlama kuralları ile resmi/özel tatil günlerinde tetiklemeyi atlama desteği.
-- **Mobil Uyumlu Arayüz & Web Terminal:** Alt gezinme çubuğu ve sunucu yönetimi için dahili web terminali (`systemctl` güç kontrolleri dahil).
+- **Fully Local Control (Offline-First):** Operates entirely on your local network with no external CDN or Tuya Cloud dependencies.
+- **Universal IR Learning & Transmission:** Learns and transmits Base64 IR codes for ACs, TVs, and other remotes over a persistent socket (`select.select`).
+- **Live Online/Offline Monitoring:** Checks device reachability on port `6668`, disables command buttons for offline devices, and logs errors automatically.
+- **Automatic IP & MAC Matching:** Automatically updates device IPs when they change using local UDP broadcasts, port `6668` scans, and the ARP table (`/proc/net/arp`).
+- **Scheduling & Holiday/Exception Calendar:** Weekly automation schedules with support for skipping triggers on public or custom holidays.
+- **Mobile-Friendly UI & Web Terminal:** Bottom navigation bar for mobile use and a built-in web terminal for server administration (including `systemctl` power controls).
 
 ---
 
-## Kurulum (Linux / Lubuntu)
+## Installation (Linux / Lubuntu)
 
-### 1. Depoyu Klonlayın
+### 1. Clone the Repository
 ```bash
 git clone https://github.com/ofarukuyduran/tuya-local-server.git
 cd tuya-local-server
 ```
 
-### 2. Tek Komutla Otomatik Kurulum (`systemd` servisi ile)
+### 2. One-Command Automatic Setup (with `systemd` service)
 ```bash
 chmod +x install.sh start.sh
 ./install.sh
 ```
 
-`install.sh`:
-1. `python3` ve `python3-venv` kurulumunu kontrol eder.
-2. `venv/` sanal ortamını oluşturur ve `requirements.txt` bağımlılıklarını yükler (`wheels/` klasörü mevcutsa önce çevrimdışı kurar).
-3. Web arayüzü güç butonları için `/etc/sudoers.d/tuya-power` yetkisini tanımlar.
-4. `tuya-local-gui.service` servisini kurup başlatır.
+`install.sh` performs the following steps:
+1. Checks that `python3` and `python3-venv` are installed.
+2. Creates the `venv/` virtual environment and installs dependencies from `requirements.txt` (uses local packages from `wheels/` first if available).
+3. Configures `/etc/sudoers.d/tuya-power` permissions for the web UI power buttons.
+4. Installs and starts the `tuya-local-gui.service` systemd service.
 
-### Manuel Başlatma (Servis Kurmadan)
+### Manual Startup (Without Installing a Service)
 ```bash
 python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
@@ -44,20 +48,20 @@ python3 -m venv venv
 
 ---
 
-## Web Arayüzüne Erişim
+## Accessing the Web Interface
 
-Aynı yerel ağdaki herhangi bir cihazdan tarayıcıyla bağlanın:
+Open a browser from any device on the same local network and go to:
 ```text
-http://<sunucu-ip>:5000
+http://<server-ip>:5000
 ```
 
-İlk çalıştırmada `data/devices.json`, `data/schedules.json`, `data/holidays.json` ve `data/logs.json` dosyaları otomatik olarak oluşturulur. Örnek veri yapısı için `data/sample_template.json` dosyasına bakabilirsiniz.
+On first launch, `data/devices.json`, `data/schedules.json`, `data/holidays.json`, and `data/logs.json` are created automatically. See `data/sample_template.json` for an example data structure.
 
 ---
 
-## Yönetim Komutları
+## Management Commands
 
-- **Servis Durumu:** `sudo systemctl status tuya-local-gui`
-- **Yeniden Başlat:** `sudo systemctl restart tuya-local-gui`
-- **Durdur:** `sudo systemctl stop tuya-local-gui`
-- **Canlı Loglar:** `journalctl -u tuya-local-gui -f`
+- **Service Status:** `sudo systemctl status tuya-local-gui`
+- **Restart Service:** `sudo systemctl restart tuya-local-gui`
+- **Stop Service:** `sudo systemctl stop tuya-local-gui`
+- **Live Logs:** `journalctl -u tuya-local-gui -f`
